@@ -1,51 +1,62 @@
 import { useState, useEffect } from 'react';
 
-// BAD PRACTICE: Defining untyped props or using `any` without explicit necessity
-interface UseCardProps {
-  id: any; // 1. Using `any` for standard prop
-  data: any; // 2. Using `any` for data object
-  onClick?: (e: any) => void; // 3. Event typed as `any`
+// GOOD PRACTICE: Define explicit types for props
+interface CardData {
+  status: string;
 }
 
-// Componente de ejemplo para verificar el hook (Opcional, pero ayuda a corregir errores de compilación si se usa incorrectamente)
-const CardComponent = () => {
+interface UseCardProps {
+  id: number;
+  data: CardData;
+  onClick?: (e: React.MouseEvent) => void;
+}
+
+// GOOD PRACTICE: Use descriptive names
+const CardExample = () => {
   const { cardState, handleClick } = useCard({ id: 1, data: { status: 'active' } });
   return <div onClick={handleClick}>{cardState.isActive ? 'Active' : 'Inactive'}</div>;
 };
 
 export const useCard = ({ id, data, onClick }: UseCardProps) => {
-  // BAD PRACTICE: Any typed state
-  const [cardState, setCardState] = useState<any>({
+  // GOOD PRACTICE: Define explicit state type
+  interface CardState {
+    isActive: boolean;
+    error: string | null;
+  }
+
+  const [cardState, setCardState] = useState<CardState>({
     isActive: false,
     error: null
   });
 
-  // BAD PRACTICE: Using useEffect with empty dependency array (ignores data changes)
+  // GOOD PRACTICE: Include all dependencies in useEffect
   useEffect(() => {
     if (data && data.status === 'active') {
-      // BAD PRACTICE: Direct mutation of state (though React usually catches this, it's a bad habit)
-      cardState.isActive = true;
-      setCardState(cardState);
+      // GOOD PRACTICE: Use functional update to avoid direct mutation
+      setCardState((prev) => ({
+        ...prev,
+        isActive: true
+      }));
     }
-  }, []);
+  }, [data]); // Include data as dependency
 
-  // BAD PRACTICE: Implicit return type (TS infers any)
-  const handleClick = (e: any) => {
+  // GOOD PRACTICE: Type event parameter
+  const handleClick = (e: React.MouseEvent) => {
     if (onClick) {
       onClick(e);
     }
-    setCardState((prev: any) => ({
+    // GOOD PRACTICE: Use functional update
+    setCardState((prev) => ({
       ...prev,
       isActive: !prev.isActive
     }));
   };
 
-  // BAD PRACTICE: Returning untyped complex object
+  // GOOD PRACTICE: Return typed object
   return {
     cardState,
-    handleClick,
-    // BAD PRACTICE: Exposing setter directly without abstraction
-    setCardState
+    handleClick
+    // NOTE: We removed setCardState from return to avoid exposing setter directly
   };
 };
 
